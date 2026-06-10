@@ -96,20 +96,22 @@ fun LockScreen(
                     val act = activity as? androidx.fragment.app.FragmentActivity ?: return@IconButton
                     biometricManager.authenticate(
                         activity = act,
-                        onSuccess = { result ->
-                            result.cryptoObject?.cipher?.let { cipher ->
-                                val password = biometricManager.decryptMasterPassword(context, cipher)
-                                if (password != null) {
-                                    viewModel.unlockWithBiometric(password)
-                                }
+                        onSuccess = {
+                            val password = biometricManager.decryptMasterPassword(context)
+                            if (password != null) {
+                                viewModel.unlockWithBiometric(password)
+                            } else {
+                                // Decryption failed — clear corrupt data
+                                biometricManager.disableBiometric(context)
+                                viewModel.setBiometricDataCleared()
                             }
                         },
                         onError = { error ->
-                            // Fall back to password input
+                            if (error.contains("未录入") || error.contains("enrolled") || error.contains("No biometrics")) {
+                                biometricManager.openBiometricSettings(context)
+                            }
                         },
-                        onFailed = {
-                            // User can retry
-                        }
+                        onFailed = { }
                     )
                 },
                 modifier = Modifier.size(80.dp)

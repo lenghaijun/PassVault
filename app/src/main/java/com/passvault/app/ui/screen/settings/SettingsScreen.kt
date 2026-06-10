@@ -26,6 +26,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -42,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.passvault.app.ui.component.SecureTextField
 import com.passvault.app.ui.screen.lock.BiometricAuthManager
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,6 +57,10 @@ fun SettingsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var showExitDialog by remember { mutableStateOf(false) }
+    var showBiometricSetup by remember { mutableStateOf(false) }
+    var setupPassword by remember { mutableStateOf("") }
+    var setupPasswordError by remember { mutableStateOf<String?>(null) }
+    var showLockTimeoutDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val biometricManager = remember { BiometricAuthManager() }
 
@@ -73,6 +79,97 @@ fun SettingsScreen(
             dismissButton = {
                 TextButton(onClick = { showExitDialog = false }) { Text("取消") }
             }
+        )
+    }
+
+    if (showBiometricSetup) {
+        AlertDialog(
+            onDismissRequest = {
+                showBiometricSetup = false
+                setupPassword = ""
+                setupPasswordError = null
+            },
+            title = { Text("设置生物识别") },
+            text = {
+                Column {
+                    Text("请输入主密码以启用生物识别解锁", style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(12.dp))
+                    SecureTextField(
+                        value = setupPassword,
+                        onValueChange = { setupPassword = it; setupPasswordError = null },
+                        label = "主密码",
+                        isPassword = true,
+                        onDone = {
+                            val ok = viewModel.verifyAndSaveBiometric(setupPassword.toCharArray(), context, biometricManager)
+                            if (ok) {
+                                showBiometricSetup = false
+                                setupPassword = ""
+                                viewModel.setBiometricEnabled(true)
+                            } else {
+                                setupPasswordError = "主密码错误"
+                                setupPassword = ""
+                            }
+                        }
+                    )
+                    if (setupPasswordError != null) {
+                        Text(setupPasswordError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val ok = viewModel.verifyAndSaveBiometric(setupPassword.toCharArray(), context, biometricManager)
+                    if (ok) {
+                        showBiometricSetup = false
+                        setupPassword = ""
+                        viewModel.setBiometricEnabled(true)
+                    } else {
+                        setupPasswordError = "主密码错误"
+                        setupPassword = ""
+                    }
+                }) { Text("确认") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showBiometricSetup = false
+                    setupPassword = ""
+                    setupPasswordError = null
+                }) { Text("取消") }
+            }
+        )
+    }
+
+    if (showLockTimeoutDialog) {
+        AlertDialog(
+            onDismissRequest = { showLockTimeoutDialog = false },
+            title = { Text("自动锁定时间") },
+            text = {
+                Column {
+                    listOf(0 to "立即", 1 to "1 分钟", 5 to "5 分钟").forEach { (value, label) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    viewModel.setLockTimeout(value)
+                                    showLockTimeoutDialog = false
+                                }
+                                .padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = uiState.lockTimeout == value,
+                                onClick = {
+                                    viewModel.setLockTimeout(value)
+                                    showLockTimeoutDialog = false
+                                }
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(label, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showLockTimeoutDialog = false }) { Text("取消") } }
         )
     }
 
@@ -114,7 +211,8 @@ fun SettingsScreen(
                                 checked = uiState.biometricEnabled,
                                 onCheckedChange = { enabled ->
                                     if (enabled) {
-                                        viewModel.setBiometricEnabled(true)
+                                        showBiometricSetup = true
+                                        setupPasswordError = null
                                     } else {
                                         biometricManager.disableBiometric(context)
                                         viewModel.setBiometricEnabled(false)
@@ -149,7 +247,8 @@ fun SettingsScreen(
                         },
                         action = {
                             Icon(Icons.Default.ChevronRight, contentDescription = null)
-                        }
+                        },
+                        modifier = Modifier.clickable { showLockTimeoutDialog = true }
                     )
                 }
             }

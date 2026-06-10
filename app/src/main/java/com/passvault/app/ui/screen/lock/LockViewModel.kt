@@ -85,10 +85,18 @@ class LockViewModel @Inject constructor(
             if (success) {
                 _uiState.value = _uiState.value.copy(isUnlocking = false, isUnlocked = true)
             } else {
-                // Biometric should use the correct password, but handle failure anyway
                 handleUnlockFailure()
             }
         }
+    }
+
+    fun setBiometricDataCleared() {
+        encryptedPrefs.biometricEnabled = false
+        _uiState.value = _uiState.value.copy(
+            biometricAvailable = false,
+            biometricEnabled = false,
+            error = "生物识别数据已失效，请在设置中重新开启"
+        )
     }
 
     private fun handleUnlockFailure() {

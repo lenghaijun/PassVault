@@ -46,6 +46,7 @@ fun PasswordListScreen(
     onEntryClick: (String) -> Unit,
     onAddClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    onLock: () -> Unit,
     viewModel: PasswordListViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -55,6 +56,12 @@ fun PasswordListScreen(
             TopAppBar(
                 title = { Text("PassVault") },
                 actions = {
+                    IconButton(onClick = {
+                        viewModel.lock()
+                        onLock()
+                    }) {
+                        Icon(Icons.Default.Lock, contentDescription = "Lock")
+                    }
                     IconButton(onClick = { viewModel.onToggleFavorites() }) {
                         Icon(
                             Icons.Default.Star,

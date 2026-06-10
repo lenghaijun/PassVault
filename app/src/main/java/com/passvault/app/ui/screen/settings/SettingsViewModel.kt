@@ -1,8 +1,10 @@
 package com.passvault.app.ui.screen.settings
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import com.passvault.app.data.local.prefs.EncryptedPrefs
 import com.passvault.app.data.repository.PasswordRepository
+import com.passvault.app.ui.screen.lock.BiometricAuthManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -54,5 +56,17 @@ class SettingsViewModel @Inject constructor(
 
     fun lock() {
         passwordRepository.lock()
+    }
+
+    fun verifyAndSaveBiometric(
+        password: CharArray,
+        context: Context,
+        manager: BiometricAuthManager
+    ): Boolean {
+        val verified = passwordRepository.verifyMasterPassword(password)
+        if (verified) {
+            manager.saveMasterPasswordForBiometric(context, password)
+        }
+        return verified
     }
 }

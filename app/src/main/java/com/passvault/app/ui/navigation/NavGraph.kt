@@ -1,6 +1,7 @@
 package com.passvault.app.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavType
@@ -36,6 +37,17 @@ object Routes {
 @Composable
 fun PassVaultNavGraph() {
     val navController = rememberNavController()
+
+    LaunchedEffect(Unit) {
+        com.passvault.app.MainActivity.lockEvent.collect { shouldLock ->
+            if (shouldLock) {
+                navController.navigate(Routes.LOCK) {
+                    popUpTo(0) { inclusive = true }
+                }
+                com.passvault.app.MainActivity.lockEvent.value = false
+            }
+        }
+    }
 
     NavHost(
         navController = navController,
@@ -76,6 +88,11 @@ fun PassVaultNavGraph() {
                 },
                 onSettingsClick = {
                     navController.navigate(Routes.SETTINGS)
+                },
+                onLock = {
+                    navController.navigate(Routes.LOCK) {
+                        popUpTo(Routes.LIST) { inclusive = true }
+                    }
                 }
             )
         }
