@@ -1,0 +1,25 @@
+{
+  "project": "PassVault",
+  "feature": "001-password-manager-android",
+  "current_phase": 10,
+  "current_task": "T085",
+  "phases": {
+    "1": {"name": "设置", "status": "completed", "tasks": "T001-T005"},
+    "2": {"name": "基础", "status": "completed", "tasks": "T006-T018"},
+    "3": {"name": "US1-密码管理MVP", "status": "completed", "tasks": "T019-T035"},
+    "4": {"name": "US2-生物识别", "status": "completed", "tasks": "T036-T041"},
+    "5": {"name": "US3-密码健康检查", "status": "completed", "tasks": "T042-T048"},
+    "6": {"name": "US4-搜索分类", "status": "completed", "tasks": "T049-T053"},
+    "7": {"name": "US5-自动填充", "status": "completed", "tasks": "T054-T059"},
+    "8": {"name": "US6-导入导出", "status": "completed", "tasks": "T060-T064"},
+    "9": {"name": "US7-云同步", "status": "completed", "tasks": "T065-T072"},
+    "10": {"name": "US8-附件存储", "status": "completed", "tasks": "T073-T076"},
+    "11": {"name": "完善与审查", "status": "pending", "tasks": "T077-T085"}
+  },
+  "quality_gates": {
+    "code_style": {"checked": true, "passed": true},
+    "security": {"checked": true, "passed": true},
+    "performance": {"checked": true, "passed": true}
+  },
+  "last_updated": "2026-06-10"
+}

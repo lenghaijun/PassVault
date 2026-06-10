@@ -1,0 +1,209 @@
+# API 合约: Have I Been Pwned (k-anonymity)
+
+## 密码泄露检测
+
+### GET /range/{hashPrefix}
+
+使用 k-anonymity 模型检查密码是否泄露。
+
+**请求**:
+```
+GET https://api.pwnedpasswords.com/range/{hashPrefix}
+```
+
+| 参数 | 位置 | 类型 | 说明 |
+|------|------|------|------|
+| hashPrefix | path | String (5 chars) | 密码 SHA-1 哈希的前 5 个字符 |
+
+**响应**:
+```
+HTTP 200 OK
+Content-Type: text/plain
+
+0018A45C4D1DEF81644B54AB7F969B88D65:1
+00D4F6E8FA6EECAD2A3AA415EEC418D38EC:2
+011053FD0102E94D6AE2F8B83D76FAF94F7:1
+012A7CA357541F0AC487871FEEC1891C49C:2
+...
+```
+
+**响应格式**: 每行 `{后缀}:{出现次数}`
+
+**客户端逻辑**:
+1. 计算密码的 SHA-1 哈希
+2. 发送前 5 个字符到 API
+3. 从响应中查找完整哈希的后 35 个字符
+4. 如果找到，密码已泄露；出现次数表示泄露严重程度
+
+---
+
+## API 合约: Google Drive 同步
+
+### 1. 上传同步数据
+
+```
+PUT /upload/drive/v3/files/{fileId}
+```
+
+**请求头**:
+```
+Authorization: Bearer {access_token}
+Content-Type: application/octet-stream
+```
+
+**请求体**: 加密的同步数据包 (application/octet-stream)
+
+**响应**:
+```json
+{
+  "id": "file_id_here",
+  "name": "passvault_sync.enc",
+  "mimeType": "application/octet-stream",
+  "modifiedTime": "2026-06-10T12:00:00Z",
+  "size": "12345"
+}
+```
+
+### 2. 下载同步数据
+
+```
+GET /drive/v3/files?q=name='passvault_sync.enc'&spaces=appDataFolder
+```
+
+**响应**:
+```json
+{
+  "files": [
+    {
+      "id": "file_id_here",
+      "name": "passvault_sync.enc",
+      "mimeType": "application/octet-stream",
+      "modifiedTime": "2026-06-10T12:00:00Z"
+    }
+  ]
+}
+```
+
+### 3. 获取文件内容
+
+```
+GET /drive/v3/files/{fileId}?alt=media
+```
+
+**响应**: 加密的同步数据包（二进制流）
+
+---
+
+## API 合约: WebDAV 同步
+
+### 1. 上传同步数据
+
+```
+PUT /remote.php/dav/files/{username}/passvault/sync.enc
+```
+
+**请求头**:
+```
+Authorization: Basic {base64(username:password)}
+Content-Type: application/octet-stream
+```
+
+**请求体**: 加密的同步数据包
+
+**响应**:
+```
+HTTP 201 Created 或 HTTP 204 No Content
+```
+
+### 2. 下载同步数据
+
+```
+GET /remote.php/dav/files/{username}/passvault/sync.enc
+```
+
+**响应**:
+```
+HTTP 200 OK
+Content-Type: application/octet-stream
+ETag: "abc123"
+Last-Modified: Wed, 10 Jun 2026 12:00:00 GMT
+```
+
+**响应体**: 加密的同步数据包
+
+### 3. 检查文件状态
+
+```
+PROPFIND /remote.php/dav/files/{username}/passvault/sync.enc
+```
+
+**请求体**:
+```xml
+<?xml version="1.0"?>
+<d:propfind xmlns:d="DAV:">
+  <d:prop>
+    <d:getlastmodified/>
+    <d:getetag/>
+  </d:prop>
+</d:propfind>
+```
+
+**响应**:
+```xml
+<d:multistatus xmlns:d="DAV:">
+  <d:response>
+    <d:href>/remote.php/dav/files/{username}/passvault/sync.enc</d:href>
+    <d:propstat>
+      <d:prop>
+        <d:getlastmodified>Wed, 10 Jun 2026 12:00:00 GMT</d:getlastmodified>
+        <d:getetag>"abc123"</d:getetag>
+      </d:prop>
+      <d:status>HTTP/1.1 200 OK</d:status>
+    </d:propstat>
+  </d:response>
+</d:multistatus>
+```
+
+---
+
+## 同步数据包格式
+
+### 加密前内容 (JSON)
+
+```json
+{
+  "version": 1,
+  "device_id": "uuid-of-this-device",
+  "timestamp": 1718020800000,
+  "entries": [
+    {
+      "id": "uuid",
+      "title": "Google",
+      "username": "user@gmail.com",
+      "password": "base64-encoded-ciphertext",
+      "password_nonce": "base64-encoded-nonce",
+      "url": "https://google.com",
+      "notes": "base64-encoded-ciphertext",
+      "notes_nonce": "base64-encoded-nonce",
+      "category_id": "uuid",
+      "favorite": true,
+      "updated_at": 1718020800000
+    }
+  ],
+  "categories": [
+    {
+      "id": "uuid",
+      "name": "社交媒体",
+      "sort_order": 0
+    }
+  ],
+  "deleted_ids": ["uuid-of-deleted-entry"]
+}
+```
+
+### 加密方式
+
+1. 同步密码 → PBKDF2-HMAC-SHA256 (100k 迭代) → 256-bit 密钥
+2. JSON 序列化 → GZIP 压缩
+3. AES-256-GCM 加密（随机 12-byte nonce）
+4. 输出: `nonce(12B) + ciphertext + tag(16B)`

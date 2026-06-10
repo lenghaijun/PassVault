@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules xmlns:tools="http://schemas.android.com/tools">
+    <cloud-backup>
+        <exclude domain="sharedpref" path="passvault_encrypted_prefs.xml" />
+        <exclude domain="database" path="passvault.db" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="passvault_encrypted_prefs.xml" />
+        <exclude domain="database" path="passvault.db" />
+    </device-transfer>
+</data-extraction-rules>
