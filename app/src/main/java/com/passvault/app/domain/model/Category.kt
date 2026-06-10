@@ -1,0 +1,7 @@
+package com.passvault.app.domain.model
+
+data class Category(
+    val id: String,
+    val name: String,
+    val sortOrder: Int
+)
