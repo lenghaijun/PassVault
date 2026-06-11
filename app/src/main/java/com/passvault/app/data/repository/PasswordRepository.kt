@@ -130,21 +130,34 @@ class PasswordRepository @Inject constructor(
             notesNonce = null
         }
 
-        val entity = PasswordEntryEntity(
-            id = id ?: java.util.UUID.randomUUID().toString(),
-            title = title,
-            username = username,
-            password = encryptedPassword,
-            passwordNonce = nonce,
-            url = url,
-            notes = notesEnc,
-            notesNonce = notesNonce,
-            categoryId = categoryId
-        )
-
         if (id != null) {
-            passwordEntryDao.update(entity.copy(updatedAt = System.currentTimeMillis()))
+            val existing = passwordEntryDao.getById(id)
+            val entity = PasswordEntryEntity(
+                id = id,
+                title = title,
+                username = username,
+                password = encryptedPassword,
+                passwordNonce = nonce,
+                url = url,
+                notes = notesEnc,
+                notesNonce = notesNonce,
+                categoryId = categoryId,
+                createdAt = existing?.createdAt ?: System.currentTimeMillis(),
+                updatedAt = System.currentTimeMillis()
+            )
+            passwordEntryDao.update(entity)
         } else {
+            val entity = PasswordEntryEntity(
+                id = java.util.UUID.randomUUID().toString(),
+                title = title,
+                username = username,
+                password = encryptedPassword,
+                passwordNonce = nonce,
+                url = url,
+                notes = notesEnc,
+                notesNonce = notesNonce,
+                categoryId = categoryId
+            )
             passwordEntryDao.insert(entity)
         }
     }
